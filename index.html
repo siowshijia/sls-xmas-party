@@ -20,6 +20,12 @@ section{border-top:2px dashed #ffffff44;margin-top:20px;padding-top:8px}
 ul{list-style:none;padding:0}li{padding:4px}
 table{margin:auto;border-collapse:collapse}td,th{padding:4px 16px;border-bottom:1px solid #ffffff33}
 [hidden]{display:none!important}
+#pop{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:9}
+#pop div{background:#c62f3b;border:6px solid #f4c553;border-radius:24px;padding:32px;width:min(80vw,480px);font:700 clamp(2rem,9vw,3.5rem) "Mountains of Christmas",serif;overflow-wrap:anywhere;animation:pop .6s cubic-bezier(.2,1.8,.4,1)}
+#pop span{position:fixed;top:-10vh;font-size:2rem;animation:fall 3s linear infinite}
+@keyframes pop{from{transform:scale(0) rotate(-12deg)}}
+@keyframes fall{to{transform:translateY(120vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#pop div{animation:none}#pop span{display:none}}
 </style>
 </head>
 <body>
@@ -44,6 +50,7 @@ table{margin:auto;border-collapse:collapse}td,th{padding:4px 16px;border-bottom:
 <section><h2>Power cards</h2><ul id="power"></ul></section>
 <section><h2>Selected</h2><ul id="picked"></ul></section>
 </main>
+<div id="pop" role="alert" title="Tap to close" hidden></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -120,6 +127,23 @@ function render(){
   $("remove").disabled = !pub.people.length;
 }
 
+function popUp(text){
+  const box = document.createElement("div");
+  box.textContent = text;
+  const flakes = Array.from({length:24}, (_,i) => {
+    const f = document.createElement("span");
+    f.textContent = ["🎄","🎁","❄️","⭐"][i % 4];
+    f.style.left = rand(100) + "vw";
+    f.style.animationDelay = rand(2500) / 1000 + "s";
+    return f;
+  });
+  $("pop").replaceChildren(box, ...flakes);
+  $("pop").hidden = false;
+  clearTimeout(popUp.timer);
+  popUp.timer = setTimeout(() => $("pop").hidden = true, 7000);
+}
+$("pop").onclick = () => $("pop").hidden = true;
+
 function receive(state){
   const next = clean(state), s = next.spin;
   const isNew = seen !== null && s.n > seen;
@@ -141,6 +165,7 @@ function receive(state){
     if(k < 1) return requestAnimationFrame(frame);
     $("result").textContent = pub.power.includes(s.win) && !pub.picked.length
       ? `${CARDS[pub.power.indexOf(s.win)]}: ${nameOf(s.win)}!` : `🎁 ${nameOf(s.win)}!`;
+    popUp($("result").textContent);
     setTimeout(() => { spinning = false; render(); }, 2000);
   })(start);
 }
