@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Private number list</title>
+<style>body{background:#0f3d32;color:#fff8ea;font:18px system-ui,sans-serif;text-align:center;padding:16px}table{margin:auto;border-collapse:collapse}td,th{padding:6px 20px;border-bottom:1px solid #ffffff33}</style>
+</head><body>
+<h1>Private number list</h1>
+<p id="msg">No list on this device. Open your private list link.</p>
+<table id="list"></table>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>
+let key = location.hash.slice(1);
+try{ key = key || localStorage.getItem("wheelKey"); }catch(e){}
+
+function show(people, nums){
+  const rows = (people || []).filter(p => nums[p.id]).sort((a,b) => nums[a.id] - nums[b.id]);
+  document.getElementById("msg").textContent = rows.length ? "" : "No names to show on this link or device.";
+  document.getElementById("list").replaceChildren(...rows.map(p => {
+    const tr = document.createElement("tr");
+    [nums[p.id], p.name].forEach(v => tr.insertCell().textContent = v);
+    return tr;
+  }));
+}
+
+if(CONFIG.apiKey){
+  firebase.initializeApp(CONFIG);
+  if(key){
+    const db = firebase.database();
+    let people = [], nums = {};
+    db.ref("public/people").on("value", v => { people = v.val(); show(people, nums); });
+    db.ref("private/" + key).on("value", v => { nums = v.val() || {}; show(people, nums); });
+  }
+} else {
+  const load = () => {
+    try{
+      const d = JSON.parse(localStorage.getItem("wheel"));
+      if(d) show(d.pub.people, d.nums);
+    }catch(e){}
+  };
+  load(); addEventListener("storage", load);
+}
+</script>
+</body></html>
